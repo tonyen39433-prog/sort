@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>六根迷宮 - 整理心靈背包</title>
+    <style>
+        :root {
+            --primary-color: #5C6B73; 
+            --accent-color: #D3A25D; 
+            --bg-color: #FAF8F5; 
+            --text-color: #333333;
+            --card-bg: #FFFFFF;
+            --success-color: #4A7C59; 
+            --error-color: #A94442;
+        }
+
+        body {
+            font-family: "PingFang TC", "Microsoft JhengHei", sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 550px;
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.05);
+            padding: 25px;
+            border-top: 8px solid var(--primary-color);
+            box-sizing: border-box;
+        }
+
+        .header-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            font-size: 0.85rem;
+            color: #777;
+            border-bottom: 1px solid #EEE;
+            padding-bottom: 8px;
+        }
+
+        .precept-badge {
+            display: inline-block;
+            background-color: #EAECE9;
+            color: var(--primary-color);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .story-section {
+            font-size: 1rem;
+            line-height: 1.8;
+            margin-bottom: 20px;
+            white-space: pre-line;
+        }
+
+        /* --- 整理背包互動區 --- */
+        .bubble-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin: 20px 0;
+            min-height: 120px;
+            background: #F4F6F8;
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px dashed #DDD;
+        }
+
+        /* 念頭泡泡 */
+        .bubble {
+            background-color: #FFFFFF;
+            border: 2px solid #E8E4DC;
+            border-radius: 20px;
+            padding: 10px 16px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            user-select: none;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .bubble:hover {
+            border-color: var(--accent-color);
+        }
+
+        /* 被點選中的泡泡 */
+        .bubble.active {
+            border-color: var(--accent-color);
+            background-color: #FFFDF9;
+            transform: scale(1.05);
+            box-shadow: 0 0 10px rgba(211, 162, 93, 0.3);
+        }
+
+        /* 答錯閃爍 */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        .bubble.error {
+            border-color: var(--error-color);
+            background-color: #FDF1F1;
+            animation: shake 0.3s ease;
+        }
+
+        /* 飛入消失動畫 */
+        .bubble.shrunk {
+            transform: scale(0);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* 下方包包（分類籃） */
+        .targets-container {
+            display: flex;
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        .target-box {
+            flex: 1;
+            background-color: #FDFDFB;
+            border: 2px solid #EAE6DF;
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .target-box:hover {
+            border-color: var(--primary-color);
+            background-color: #FAF9F6;
+        }
+
+        /* 提示可以放入的亮起狀態 */
+        .target-box.highlight {
+            border-color: var(--accent-color);
+            background-color: #FFFDF9;
+        }
+
+        .target-icon {
+            font-size: 2.2rem;
+            margin-bottom: 8px;
+        }
+
+        .target-title {
+            font-weight: bold;
+            font-size: 0.9rem;
+            color: var(--text-color);
+            margin-bottom: 5px;
+        }
+
+        .target-count {
+            font-size: 0.8rem;
+            color: #888;
+        }
+
+        /* --- 通關成功提示 --- */
+        .unlock-area {
+            display: none;
+            background-color: #EBF5EE;
+            border-left: 5px solid var(--success-color);
+            color: #2D5136;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 25px;
+            animation: fadeIn 0.5s ease;
+            line-height: 1.6;
+        }
+
+        .action-btn {
+            width: 100%;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 8px;
+            font-size: 1.05rem;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: background 0.2s;
+            font-weight: bold;
+        }
+
+        .action-btn.disabled {
+            background-color: #CCCCCC;
+            cursor: not-allowed;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <div class="header-info">
+        <span>六根迷宮與十大願鑰匙</span>
+        <span>第三站：意根的行囊</span>
+    </div>
+
+    <div class="precept-badge">意根與眼根的整理術</div>
+    
+    <div class="story-section">
+        迷宮的岔路越來越多，空氣中瀰漫著讓人分心的花香。
+        馬花妹揉揉眼睛，發現自己的腦袋裡塞滿了各種亂七八糟的念頭：
+        有對別人的比較、有剛剛聽到的酸話、也有想要認真修學的願望……
+        
+        蓮花童子說：「意根就像一個背包。如果一路上什麼垃圾都往裡放，行囊太重，就走不出這座迷宮了。
+        在出發前，我們一起把心靈背包整理一下吧！」
+    </div>
+
+    <!-- 念頭泡泡區 -->
+    <div class="bubble-container" id="bubbleContainer">
+        <!-- 泡泡會由 JavaScript 動態渲染 -->
+    </div>
+
+    <p style="font-size: 0.8rem; text-align: center; color: #888; margin-bottom: 10px;">
+        💡 玩法：先點擊上方一個「念頭泡泡」，再點擊下方其中一個「背包」分類歸納！
+    </p>
+
+    <!-- 下方分類背包 -->
+    <div class="targets-container">
+        <!-- 留下的願力鑰匙 -->
+        <div class="target-box" id="keepBox" onclick="handleTargetClick('keep')">
+            <div class="target-icon">🎒</div>
+            <div class="target-title">留在背包的願力</div>
+            <div class="target-count" id="keepCount">已收集: 0 / 3</div>
+        </div>
+
+        <!-- 丟棄的迷宮霧氣 -->
+        <div class="target-box" id="discardBox" onclick="handleTargetClick('discard')">
+            <div class="target-icon">🗑️</div>
+            <div class="target-title">丟棄的迷霧執著</div>
+            <div class="target-count" id="discardCount">已丟棄: 0 / 3</div>
+        </div>
+    </div>
+
+    <!-- 成功通關提示 -->
+    <div class="unlock-area" id="unlockArea">
+        <b>🌸 善護意根，包袱輕盈：</b><br>
+        所有的念頭都物歸其位了！你成功丟棄了攀緣與比較，留下了最純淨的願力。
+        蓮花童子微笑道：「心無罣礙，無有恐怖。當意根清明時，眼前的迷宮岔路，也就變得清晰可辨了。」
+    </div>
+
+    <button class="action-btn disabled" id="nextBtn" disabled onclick="nextStep()">請先整理心靈背包</button>
+</div>
+
+<script>
+    // 定義念頭數據 (type: keep 代表願力，discard 代表霧氣)
+    const thoughts = [
+        { id: 1, text: "✨ 一切恭敬的面對他人", type: "keep" },
+        { id: 2, text: "❌ 他為什麼走得比我快？", type: "discard" },
+        { id: 3, text: "✨ 每天堅持五分鐘靜坐", type: "keep" },
+        { id: 4, text: "❌ 哼，不理他，看他多神氣", type: "discard" },
+        { id: 5, text: "✨ 察覺心中升起的壞脾氣", type: "keep" },
+        { id: 6, text: "❌ 這一定是故意針對我的", type: "discard" }
+    ];
+
+    let selectedBubble = null;
+    let keepCount = 0;
+    let discardCount = 0;
+    const totalTypeCount = 3; // 每一類各有3個
+
+    function initGame() {
+        const container = document.getElementById('bubbleContainer');
+        container.innerHTML = '';
+        
+        // 隨機打亂念頭順序
+        const shuffled = [...thoughts].sort(() => 0.5 - Math.random());
+        
+        shuffled.forEach(t => {
+            const div = document.createElement('div');
+            div.className = 'bubble';
+            div.innerText = t.text;
+            div.dataset.id = t.id;
+            div.dataset.type = t.type;
+            div.onclick = handleBubbleClick;
+            container.appendChild(div);
+        });
+    }
+
+    function handleBubbleClick(e) {
+        // 阻止事件冒泡
+        e.stopPropagation();
+
+        // 取消之前選中的泡泡
+        if (selectedBubble) {
+            selectedBubble.classList.remove('active');
+        }
+
+        // 設為當前選中
+        selectedBubble = this;
+        this.classList.add('active');
+
+        // 亮起下方背包提示
+        document.getElementById('keepBox').classList.add('highlight');
+        document.getElementById('discardBox').classList.add('highlight');
+    }
+
+    function handleTargetClick(targetType) {
+        if (!selectedBubble) return;
+
+        const bubbleType = selectedBubble.dataset.type;
+
+        // 檢查是否分類正確
+        if (bubbleType === targetType) {
+            // 分類正確：縮小消失
+            selectedBubble.classList.remove('active');
+            selectedBubble.classList.add('shrunk');
+            
+            // 更新計數器
+            if (targetType === 'keep') {
+                keepCount++;
+                document.getElementById('keepCount').innerText = `已收集: ${keepCount} / ${totalTypeCount}`;
+            } else {
+                discardCount++;
+                document.getElementById('discardCount').innerText = `已丟棄: ${discardCount} / ${totalTypeCount}`;
+            }
+
+            // 重置選擇狀態
+            selectedBubble = null;
+            clearHighlights();
+
+            // 檢查是否全部完成
+            if (keepCount === totalTypeCount && discardCount === totalTypeCount) {
+                showSuccess();
+            }
+        } else {
+            // 分類錯誤：閃動紅色
+            const tempBubble = selectedBubble;
+            tempBubble.classList.add('error');
+            setTimeout(() => {
+                tempBubble.classList.remove('error');
+            }, 500);
+        }
+    }
+
+    // 點擊空白處取消選取
+    document.addEventListener('click', function() {
+        if (selectedBubble) {
+            selectedBubble.classList.remove('active');
+            selectedBubble = null;
+            clearHighlights();
+        }
+    });
+
+    function clearHighlights() {
+        document.getElementById('keepBox').classList.remove('highlight');
+        document.getElementById('discardBox').classList.remove('highlight');
+    }
+
+    function showSuccess() {
+        document.getElementById('unlockArea').style.display = 'block';
+        const nextBtn = document.getElementById('nextBtn');
+        nextBtn.classList.remove('disabled');
+        nextBtn.removeAttribute('disabled');
+        nextBtn.innerText = "取得「清明鑰匙」，前往下一站";
+    }
+
+    function nextStep() {
+        alert("恭喜通關！你的背包變得非常輕盈，成功取得了第三把鑰匙！");
+    }
+
+    // 啟動遊戲
+    initGame();
+</script>
+
+</body>
+</html>
